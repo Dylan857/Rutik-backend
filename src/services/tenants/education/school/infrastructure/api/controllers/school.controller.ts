@@ -1,4 +1,12 @@
-import { Controller, Get, Post, Put, Body, Param } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Post,
+  Put,
+  Body,
+  Param,
+  Delete,
+} from '@nestjs/common';
 import { SchoolService } from '../../../application/school.service';
 import { CreateSchoolDto } from '../dto/create-school.dto';
 import { UpdateSchoolDto } from '../dto/update-school.dto';
@@ -29,5 +37,18 @@ export class SchoolController {
     @Body() school: UpdateSchoolDto,
   ): Promise<ApiResponse> {
     return await this.schoolService.update(id, school);
+  }
+
+  @Put('/imageUrl/:id')
+  async updateImageUrl(
+    @Param('id') id: string,
+    @Body('imageUrl') imageUrl: string,
+  ): Promise<ApiResponse> {
+    return await this.schoolService.updateImageUrl(id, imageUrl);
+  }
+
+  @Put('/inactive/:id')
+  async delete(@Param('id') id: string): Promise<ApiResponse> {
+    return await this.schoolService.delete(id);
   }
 }

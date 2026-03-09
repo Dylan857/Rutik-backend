@@ -5,6 +5,8 @@ import { CustomException } from 'src/shared/exceptions/custom-exception';
 import { CreateVehicleTypeDto } from '../infrastructure/api/dto/create-vehicle_type.dto';
 import { UpdateVehicleTypeDto } from '../infrastructure/api/dto/update-vehicle_type.dto';
 import slugify from 'slugify';
+import { validate as isUuid } from 'uuid';
+import { VehicleType } from '../domain/vehicle_type.entity';
 
 @Injectable()
 export class VehicleTypeService {
@@ -34,25 +36,63 @@ export class VehicleTypeService {
 
     await this.validateName(slug);
 
-    await this.vehicleTypeRepository.create({
+    const newVehicleType = await this.vehicleTypeRepository.create({
       ...vehicleType,
       slug,
     });
-    return new ApiResponse(200, 'Vehicle_type created successfully');
+    return new ApiResponse(200, newVehicleType);
   }
 
   async update(
     id: string,
     vehicleType: UpdateVehicleTypeDto,
   ): Promise<ApiResponse> {
-    throw new CustomException('Vehicle_type not found', 404);
+    if (!isUuid(id)) {
+      throw new CustomException('Vehicle type not found');
+    }
+
+    let vehicleTypeFound = await this.vehicleTypeRepository.findById(id);
+
+    if (!vehicleTypeFound) {
+      throw new CustomException('Vehicle type not found');
+    }
+
+    const { name } = vehicleType;
+    const slug = slugify(name!, { lower: true });
+
+    await this.validateName(slug, true, vehicleTypeFound);
+
+    await this.vehicleTypeRepository.update(id, {
+      ...vehicleType,
+      slug,
+    });
+
+    vehicleTypeFound = await this.vehicleTypeRepository.findById(id);
+
+    return new ApiResponse(200, vehicleTypeFound);
   }
 
-  async validateName(slug: string): Promise<void> {
+  async delete(id: string): Promise<ApiResponse> {
+    await this.vehicleTypeRepository.delete(id);
+    return new ApiResponse(200, 'Vehicle_type deleted successfully');
+  }
+
+  async validateName(
+    slug: string,
+    updated = false,
+    vehicleTypeFound?: VehicleType,
+  ): Promise<void> {
     const vehicleType = await this.findBySlug(slug);
 
-    if (vehicleType.data) {
-      throw new CustomException('Vehicle type already exists');
+    if (!updated) {
+      if (vehicleType.data) {
+        throw new CustomException('Vehicle type already exists');
+      }
+    } else if (vehicleTypeFound) {
+      const isChangingSlug = slug !== vehicleTypeFound.slug;
+      if (isChangingSlug && vehicleType.data) {
+        throw new CustomException('Vehicle type already exists');
+      }
     }
   }
 }

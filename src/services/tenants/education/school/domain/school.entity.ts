@@ -24,8 +24,14 @@ export class School {
   @Column({ nullable: false })
   address: string;
 
+  @Column({ nullable: true })
+  phone: string;
+
   @Column({ nullable: false })
   neighborhood: string;
+
+  @Column({ nullable: true })
+  imageUrl: string;
 
   @Column({ type: 'decimal', nullable: false })
   latitude: number;

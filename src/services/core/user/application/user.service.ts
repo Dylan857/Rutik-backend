@@ -18,8 +18,8 @@ export class UserService {
     private readonly typeIdentificationService: TypeIdentificationService,
   ) {}
 
-  async findAll(): Promise<ApiResponse> {
-    const users = await this.userRepository.findAll();
+  async findAll(roleId?: number): Promise<ApiResponse> {
+    const users = await this.userRepository.findAll(roleId);
     return new ApiResponse(200, users);
   }
 

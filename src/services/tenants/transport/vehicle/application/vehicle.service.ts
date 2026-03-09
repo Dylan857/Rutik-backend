@@ -37,18 +37,35 @@ export class VehicleService {
     await this.validateName(slug);
     await this.validateVehicleType(vehicleTypeId);
 
-    await this.vehicleRepository.create({
+    const newVehicle = await this.vehicleRepository.create({
       ...vehicle,
       slug,
     });
-    return new ApiResponse(200, 'Vehicle created successfully');
+    return new ApiResponse(200, newVehicle);
   }
 
   async update(id: string, vehicle: UpdateVehicleDto): Promise<ApiResponse> {
-    throw new CustomException('Vehicle not found', 404);
+    const { licensePlate } = vehicle;
+    const slug = slugify(licensePlate, { lower: true });
+    await this.vehicleRepository.update(id, {
+      ...vehicle,
+      slug,
+    });
+    return new ApiResponse(200, await this.vehicleRepository.findById(id));
   }
 
-  async validateName(slug: string): Promise<void> {
+  async delete(id: string): Promise<ApiResponse> {
+    await this.vehicleRepository.delete(id);
+    return new ApiResponse(200, 'Deleted succesfully');
+  }
+
+  async updateImageUrl(id: string, imageUrl: string): Promise<ApiResponse> {
+    await this.vehicleRepository.updateImageUrl(id, imageUrl);
+    const vehicleUpdated = await this.vehicleRepository.findById(id);
+    return new ApiResponse(200, vehicleUpdated);
+  }
+
+  private async validateName(slug: string): Promise<void> {
     const vehicle = await this.findBySlug(slug);
 
     if (vehicle.data) {
@@ -56,7 +73,7 @@ export class VehicleService {
     }
   }
 
-  async validateVehicleType(vehicleTypeId: string): Promise<void> {
+  private async validateVehicleType(vehicleTypeId: string): Promise<void> {
     if (!isUuid(vehicleTypeId)) {
       throw new CustomException('Vehicle type does not exists');
     }

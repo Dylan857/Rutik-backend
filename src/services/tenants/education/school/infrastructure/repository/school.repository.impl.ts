@@ -30,13 +30,24 @@ export class SchoolRepositoryImpl implements ISchoolRepository {
     });
   }
 
-  async create(school: CreateSchoolDto): Promise<void> {
+  async create(school: CreateSchoolDto): Promise<School> {
     const repo = TenantContext.getDataSource().getRepository(School);
     const newSchool = await repo.create(school);
-    await repo.save(newSchool);
+    return await repo.save(newSchool);
   }
 
-  async update(id: string, school: UpdateSchoolDto): Promise<void> {}
+  async update(id: string, school: UpdateSchoolDto): Promise<void> {
+    const repo = TenantContext.getDataSource().getRepository(School);
+    await repo.update(id, school);
+  }
 
-  async delete(id: string): Promise<void> {}
+  async updateImageUrl(id: string, imageUrl: string): Promise<void> {
+    const repo = TenantContext.getDataSource().getRepository(School);
+    await repo.update(id, { imageUrl });
+  }
+
+  async delete(id: string): Promise<void> {
+    const repo = TenantContext.getDataSource().getRepository(School);
+    await repo.update(id, { isActive: false });
+  }
 }

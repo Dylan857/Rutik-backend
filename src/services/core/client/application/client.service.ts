@@ -50,8 +50,10 @@ export class ClientService {
     }
 
     await this.clientRepository.create({
-      ...client, slug});
-    
+      ...client,
+      slug,
+    });
+
     const newClient = await this.clientRepository.findByName(name);
 
     if (newClient) {

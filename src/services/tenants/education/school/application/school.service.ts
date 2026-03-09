@@ -4,9 +4,6 @@ import { ApiResponse } from 'src/shared/response/api-response';
 import { CustomException } from 'src/shared/exceptions/custom-exception';
 import { CreateSchoolDto } from '../infrastructure/api/dto/create-school.dto';
 import { UpdateSchoolDto } from '../infrastructure/api/dto/update-school.dto';
-import { HttpService } from '@nestjs/axios';
-import { ConfigService } from '@nestjs/config';
-import { lastValueFrom } from 'rxjs';
 import slugify from 'slugify';
 
 @Injectable()
@@ -14,8 +11,6 @@ export class SchoolService {
   constructor(
     @Inject('SCHOOLREPOSITORY')
     private readonly schoolRepository: ISchoolRepository,
-    private readonly httpService: HttpService,
-    private readonly configService: ConfigService,
   ) {}
 
   async findAll(): Promise<ApiResponse> {
@@ -37,45 +32,42 @@ export class SchoolService {
     const slug = slugify(school.name, { lower: true });
     await this.validateName(slug);
 
-    const fullAddress = `${school.address}, ${school.neighborhood}, Barranquilla, Colombia`;
-    const coordinates = await this.getLatLngFromAddress(fullAddress);
-
-    await this.schoolRepository.create({
+    const createdSchool = await this.schoolRepository.create({
       ...school,
-      latitude: coordinates.lat,
-      longitude: coordinates.lng,
-      slug: slug,
+      slug,
     });
-    return new ApiResponse(200, 'School created successfully');
+
+    return new ApiResponse(201, createdSchool);
   }
 
   async update(id: string, school: UpdateSchoolDto): Promise<ApiResponse> {
-    throw new CustomException('School not found', 404);
-  }
-
-  private async getLatLngFromAddress(
-    address: string,
-  ): Promise<{ lat: number; lng: number }> {
-    const url = this.configService.get<string>('GOOGLE_API_MAP_URL') as string;
-    const response$ = this.httpService.get(url, {
-      params: {
-        address,
-        key: this.configService.get<string>('GOOGLE_API_MAP_KEY'),
-      },
-    });
-
-    const response = await lastValueFrom(response$);
-
-    if (!response.data.results || response.data.results.length === 0) {
-      throw new CustomException('No results found for the provided address');
+    const existingSchool = await this.schoolRepository.findById(id);
+    if (!existingSchool) {
+      throw new CustomException('School not found', 404);
     }
 
-    const location = response.data.results[0]?.geometry?.location;
+    const updatedSchool = await this.schoolRepository.update(id, school);
+    return new ApiResponse(200, updatedSchool);
+  }
 
-    return {
-      lat: location.lat,
-      lng: location.lng,
-    };
+  async updateImageUrl(id: string, imageUrl: string): Promise<ApiResponse> {
+    const existingSchool = await this.schoolRepository.findById(id);
+    if (!existingSchool) {
+      throw new CustomException('School not found', 404);
+    }
+
+    await this.schoolRepository.updateImageUrl(id, imageUrl);
+    return new ApiResponse(200, await this.schoolRepository.findById(id));
+  }
+
+  async delete(id: string): Promise<ApiResponse> {
+    const existingSchool = await this.schoolRepository.findById(id);
+    if (!existingSchool) {
+      throw new CustomException('School not found', 404);
+    }
+
+    await this.schoolRepository.delete(id);
+    return new ApiResponse(200);
   }
 
   private async validateName(slug: string): Promise<void> {

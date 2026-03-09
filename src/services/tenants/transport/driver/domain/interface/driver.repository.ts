@@ -7,8 +7,9 @@ export interface IDriverRepository {
     findAll(): Promise<Driver[]>;
     findById(id: string): Promise<Driver | null>;
     findBySchoolId(schoolId: string);
-    create(driver: CreateDriverDto): Promise<void>;
+    create(driver: CreateDriverDto): Promise<Driver>;
     update(id: string, driver: UpdateDriverDto): Promise<void>;
+    updateImageUrl(id: string, imageUrl: string): Promise<void>;
     delete(id: string): Promise<void>;
     assignDriverToSchool(assignDriverToSchoolDto: AssignDriverToSchoolDto): Promise<void>
 }

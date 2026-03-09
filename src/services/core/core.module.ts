@@ -4,6 +4,7 @@ import { ClientDatabaseConnectionModule } from './client_database_connection/cli
 import { ClientSubscription } from './client_subscription/domain/client_subscription.entity';
 import { TypeIdentificationModule } from './type_identification/type_identification.module';
 import { UserModule } from './user/user.module';
+import { UploadModule } from './upload/upload.module';
 
 @Module({
   imports: [
@@ -12,6 +13,7 @@ import { UserModule } from './user/user.module';
     ClientSubscription,
     TypeIdentificationModule,
     UserModule,
+    UploadModule,
   ],
   exports: [
     ClientModule,
@@ -19,6 +21,7 @@ import { UserModule } from './user/user.module';
     ClientSubscription,
     TypeIdentificationModule,
     UserModule,
+    UploadModule,
   ],
 })
 export class CoreModule {}

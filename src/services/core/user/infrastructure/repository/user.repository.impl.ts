@@ -12,8 +12,18 @@ export class UserRepositoryImpl implements IUserRepository {
     @InjectRepository(User) private readonly repository: Repository<User>,
   ) {}
 
-  async findAll(): Promise<User[]> {
-    return this.repository.find();
+  async findAll(roleId?: number): Promise<User[]> {
+    const where = {
+      isActive: true,
+    };
+
+    if (roleId) {
+      where['role'] = { id: roleId };
+    }
+
+    return this.repository.find({
+      where,
+    });
   }
 
   async findById(id: string): Promise<User | null> {
@@ -27,16 +37,19 @@ export class UserRepositoryImpl implements IUserRepository {
         'user.firstName',
         'user.lastName',
         'user.email',
+        'user.phone',
+        'user.documentNumber',
         'role.id',
         'role.name',
         'client.id',
         'client.name',
         'typeIdentification.id',
         'typeIdentification.name',
+        'typeIdentification.abbreviation',
         'user.createdAt',
       ])
       .where('user.id = :id', { id })
-      .andWhere('user.active = :active', { active: true })
+      .andWhere('user.isActive = :active', { active: true })
       .getOne();
   }
 
@@ -51,6 +64,7 @@ export class UserRepositoryImpl implements IUserRepository {
         'user.firstName',
         'user.lastName',
         'user.email',
+        'user.phone',
         'user.password',
         'role.id',
         'role.name',
@@ -58,6 +72,7 @@ export class UserRepositoryImpl implements IUserRepository {
         'client.name',
         'typeIdentification.id',
         'typeIdentification.name',
+        'typeIdentification.abbreviation',
         'user.createdAt',
       ])
       .where('user.email = :email', { email })

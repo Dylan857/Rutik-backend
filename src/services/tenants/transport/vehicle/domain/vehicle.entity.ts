@@ -32,6 +32,9 @@ export class Vehicle {
   @Column({ nullable: false })
   model: string;
 
+  @Column({ name: 'image_url', nullable: true })
+  imageUrl: string;
+
   @ManyToOne(() => VehicleType, (vehicleType) => vehicleType.vehicles)
   @JoinColumn({ name: 'vehicle_type_id' })
   vehicleType: VehicleType;

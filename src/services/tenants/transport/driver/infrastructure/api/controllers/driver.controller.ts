@@ -45,4 +45,17 @@ export class DriverController {
   ): Promise<ApiResponse> {
     return await this.driverService.update(id, driver);
   }
+
+  @Put('/imageUrl/:id')
+  async updateImageUrl(
+    @Param('id') id: string,
+    @Body('imageUrl') imageUrl: string,
+  ): Promise<ApiResponse> {
+    return await this.driverService.updateImageUrl(id, imageUrl);
+  }
+
+  @Put('/inactive/:id')
+  async delete(@Param('id') id: string): Promise<ApiResponse> {
+    return await this.driverService.delete(id);
+  }
 }

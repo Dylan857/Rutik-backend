@@ -8,7 +8,6 @@ import { UserService } from 'src/services/core/user/application/user.service';
 import { AssignDriverToSchoolDto } from '../infrastructure/api/dto/assign-driver-to-school.dto';
 import { SchoolService } from 'src/services/tenants/education/school/application/school.service';
 import { validate as isUuid } from 'uuid';
-
 @Injectable()
 export class DriverService {
   private readonly ROLEDRIVER = 2;
@@ -22,12 +21,43 @@ export class DriverService {
 
   async findAll(): Promise<ApiResponse> {
     const drivers = await this.driverRepository.findAll();
-    return new ApiResponse(200, drivers);
+    const users = await this.userService.findAll(this.ROLEDRIVER);
+    const driversWithUserInfo = drivers.map((driver) => {
+      const user = users.data.find((user) => user.id === driver.userId);
+      return {
+        ...driver,
+        firstName: user.firstName,
+        lastName: user.lastName,
+        email: user.email,
+        documentNumber: user.documentNumber,
+        phone: user.phone,
+        typeIdentification: {
+          abbreviation: user.typeIdentification.abbreviation,
+          name: user.typeIdentification.name,
+        },
+      };
+    });
+
+    return new ApiResponse(200, driversWithUserInfo);
   }
 
   async findById(id: string): Promise<ApiResponse> {
     const driver = await this.driverRepository.findById(id);
-    return new ApiResponse(200, driver);
+    const user = (await this.userService.findById(driver!.userId)).data;
+    console.log(user.documentNumber);
+    const driverWithUserInfo = {
+      ...driver,
+      firstName: user.firstName,
+      lastName: user.lastName,
+      email: user.email,
+      documentNumber: user.documentNumber,
+      phone: user.phone,
+      typeIdentification: {
+        abbreviation: user.typeIdentification.abbreviation,
+        name: user.typeIdentification.name,
+      },
+    };
+    return new ApiResponse(200, driverWithUserInfo);
   }
 
   async findBySchoolId(schoolId: string): Promise<ApiResponse> {
@@ -44,17 +74,18 @@ export class DriverService {
       mustChangePassword: true,
     });
 
-    const user = this.userService.findByEmail(driver.email);
+    const user = await this.userService.findByEmail(driver.email);
 
-    await this.driverRepository.create({
+    const driverCreated = await this.driverRepository.create({
       ...driver,
       id: (await user).data.id,
     });
-    return new ApiResponse(200, 'Driver created successfully');
+    return new ApiResponse(200, driverCreated);
   }
 
   async update(id: string, driver: UpdateDriverDto): Promise<ApiResponse> {
-    throw new CustomException('Driver not found', 404);
+    const driverUpdated = await this.driverRepository.update(id, driver);
+    return new ApiResponse(200, driverUpdated);
   }
 
   async assignDriverToSchool(
@@ -77,5 +108,15 @@ export class DriverService {
 
     await this.driverRepository.assignDriverToSchool(assignDriverToSchool);
     return new ApiResponse(200, 'Driver associated to school');
+  }
+
+  async updateImageUrl(id: string, imageUrl: string): Promise<ApiResponse> {
+    await this.driverRepository.updateImageUrl(id, imageUrl);
+    return new ApiResponse(200, (await this.findById(id)).data);
+  }
+
+  async delete(id: string): Promise<ApiResponse> {
+    await this.driverRepository.delete(id);
+    return new ApiResponse(200, 'Driver deleted successfully');
   }
 }

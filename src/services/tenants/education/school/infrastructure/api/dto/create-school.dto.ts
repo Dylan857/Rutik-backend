@@ -1,4 +1,4 @@
-import { IsEmpty, IsNotEmpty, IsString } from 'class-validator';
+import { IsEmpty, IsNotEmpty, IsNumber, IsString } from 'class-validator';
 
 export class CreateSchoolDto {
   @IsString()
@@ -13,7 +13,17 @@ export class CreateSchoolDto {
   @IsNotEmpty()
   neighborhood: string;
 
+  @IsNumber()
+  @IsNotEmpty()
   latitude: number;
+
+  @IsNumber()
+  @IsNotEmpty()
   longitude: number;
+
+  @IsString()
+  @IsNotEmpty()
+  phone: string;
+
   slug: string;
 }

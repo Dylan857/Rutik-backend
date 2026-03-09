@@ -20,9 +20,14 @@ export class DriverRepositoryImpl implements IDriverRepository {
 
   async findById(id: string): Promise<Driver | null> {
     const repo = TenantContext.getDataSource().getRepository(Driver);
-    return await repo.findOne({
-      where: { userId: id, isActive: true },
-    });
+    return await repo
+      .createQueryBuilder('driver')
+      .innerJoinAndSelect('driver.driverSchools', 'driverSchool')
+      .innerJoinAndSelect('driver.vehicle', 'vehicle')
+      .innerJoinAndSelect('vehicle.vehicleType', 'vehicleType')
+      .innerJoinAndSelect('driverSchool.school', 'school')
+      .where('driver.userId = :id', { id })
+      .getOne();
   }
 
   async findBySchoolId(schoolId: string): Promise<Driver | null> {
@@ -35,19 +40,30 @@ export class DriverRepositoryImpl implements IDriverRepository {
       .getOne();
   }
 
-  async create(driver: CreateDriverDto): Promise<void> {
+  async create(driver: CreateDriverDto): Promise<Driver> {
     const repo = TenantContext.getDataSource().getRepository(Driver);
     const newDriver = await repo.create({
       ...driver,
       userId: driver.id,
       vehicle: { id: driver.vehicleId },
     });
-    await repo.save(newDriver);
+    return await repo.save(newDriver);
   }
 
-  async update(id: string, driver: UpdateDriverDto): Promise<void> {}
+  async update(id: string, driver: UpdateDriverDto): Promise<void> {
+    const repo = TenantContext.getDataSource().getRepository(Driver);
+    await repo.update(id, driver);
+  }
 
-  async delete(id: string): Promise<void> {}
+  async updateImageUrl(id: string, imageUrl: string): Promise<void> {
+    const repo = TenantContext.getDataSource().getRepository(Driver);
+    await repo.update(id, { imageUrl });
+  }
+
+  async delete(id: string): Promise<void> {
+    const repo = TenantContext.getDataSource().getRepository(Driver);
+    await repo.delete(id);
+  }
 
   async assignDriverToSchool(
     assignDriverToSchoolDto: AssignDriverToSchoolDto,

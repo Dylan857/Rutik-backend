@@ -30,10 +30,11 @@ export class AuthService {
       throw new CustomException('Invalid email or password');
     }
 
-    const token = await this.generateToken(user.data);
+    const { accessToken, refreshToken } = await this.generateToken(user.data);
 
     return new ApiResponse(200, {
-      access_token: token,
+      accessToken,
+      refreshToken,
       user: {
         id: user.data.id,
         name: user.data.firstName + ' ' + user.data.lastName,
@@ -45,6 +46,32 @@ export class AuthService {
     });
   }
 
+  async refreshToken(token: string): Promise<ApiResponse> {
+    try {
+      const decoded = this.jwtService.verify(token);
+      const user = await this.userService.findById(decoded.sub);
+      if (!user.data) {
+        throw new CustomException('User not found');
+      }
+
+      const { accessToken } = await this.generateToken(user.data);
+      return new ApiResponse(200, {
+        accessToken,
+        user: {
+          id: user.data.id,
+          name: user.data.firstName + ' ' + user.data.lastName,
+          email: user.data.email,
+          role: user.data.role.name,
+          client: user.data.client.name,
+          typeIdentification: user.data.typeIdentification.name,
+        },
+      });
+    } catch (error) {
+      console.log(error);
+      throw new CustomException('Invalid refresh token', 401);
+    }
+  }
+
   private async validatePassword(
     password: string,
     hashedPassword: string,
@@ -52,12 +79,17 @@ export class AuthService {
     return await bcrypt.compare(password, hashedPassword);
   }
 
-  private async generateToken(user: User): Promise<any> {
+  private async generateToken(
+    user: User,
+  ): Promise<{ accessToken: string; refreshToken: string }> {
     const payload = {
       sub: user.id,
       clientId: user.client.id,
     };
 
-    return this.jwtService.sign(payload);
+    return {
+      accessToken: this.jwtService.sign(payload),
+      refreshToken: this.jwtService.sign(payload, { expiresIn: '7d' }),
+    };
   }
 }

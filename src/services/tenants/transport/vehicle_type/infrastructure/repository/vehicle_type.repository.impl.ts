@@ -24,13 +24,19 @@ export class VehicleTypeRepositoryImpl implements IVehicleTypeRepository {
     return await repo.findOne({ where: { slug, isActive: true } });
   }
 
-  async create(vehicleType: CreateVehicleTypeDto): Promise<void> {
+  async create(vehicleType: CreateVehicleTypeDto): Promise<VehicleType> {
     const repo = TenantContext.getDataSource().getRepository(VehicleType);
     const newVehicleType = repo.create(vehicleType);
-    await repo.save(newVehicleType);
+    return await repo.save(newVehicleType);
   }
 
-  async update(id: string, vehicleType: UpdateVehicleTypeDto): Promise<void> {}
+  async update(id: string, vehicleType: UpdateVehicleTypeDto): Promise<void> {
+    const repo = TenantContext.getDataSource().getRepository(VehicleType);
+    await repo.update(id, vehicleType);
+  }
 
-  async delete(id: string): Promise<void> {}
+  async delete(id: string): Promise<void> {
+    const repo = TenantContext.getDataSource().getRepository(VehicleType);
+    await repo.update(id, { isActive: false });
+  }
 }
